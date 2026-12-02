@@ -21,3 +21,12 @@
 | E2E | Create, update own, delete own | Must verify manually | Pending |
 | E2E | Attempt update/delete another user's record | Must be rejected | Pending |
 | Cutover | Production ID and existing ID KAJIAN preserved | Must verify and approve separately | Blocked |
+
+
+## Worker hardening regression coverage (added)
+| Test | Expected result | Automated status |
+|---|---|---|
+| Malformed JSON body | 400; Apps Script is not called | Passed |
+| Request body above 64 KiB | 413; Apps Script is not called | Passed |
+| Chained redirect after Googleusercontent | 502; second redirect is not followed | Passed |
+| Worker response security headers | `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` | Implemented |

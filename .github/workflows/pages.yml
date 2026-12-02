@@ -23,6 +23,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Block placeholder or unconfigured API
+        run: |
+          test -s ./site/index.html
+          if grep -q 'Migrasi sedang disiapkan' ./site/index.html; then
+            echo 'Halaman masih placeholder; deployment dibatalkan.'
+            exit 1
+          fi
+          if grep -q 'GANTI-DENGAN-NAMA-WORKER' ./site/index.html; then
+            echo 'URL Worker belum dikonfigurasi; deployment dibatalkan.'
+            exit 1
+          fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact

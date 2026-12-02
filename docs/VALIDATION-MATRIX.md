@@ -30,3 +30,17 @@
 | Request body above 64 KiB | 413; Apps Script is not called | Passed |
 | Chained redirect after Googleusercontent | 502; second redirect is not followed | Passed |
 | Worker response security headers | `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` | Implemented |
+
+## Additional hardening regression coverage
+
+| Test | Expected result | Automated status |
+|---|---|---|
+| Malformed JSON body | 400; Apps Script is not called | Passed |
+| Request body above 64 KiB | 413; Apps Script is not called | Passed |
+| Non-JSON content type | 415; Apps Script is not called | Passed |
+| Chained redirect after Googleusercontent | 502; second redirect is not followed | Passed |
+| Kajian update | Does not modify ID KAJIAN or owner email | Source contract passed |
+| GitHub Pages inline JavaScript | All embedded scripts parse | Passed |
+| Worker response security headers | Cache-Control no-store, X-Content-Type-Options nosniff | Implemented |
+
+Latest local release package validation: **21/21 tests passed**; all JavaScript syntax checks passed.

@@ -25,3 +25,12 @@
 
 ## Not performed
 No production spreadsheet, production Apps Script deployment, Cloudflare account, or live Pages configuration was changed by this review.
+
+## Additional Worker hardening
+- Rejects request bodies above 64 KiB before forwarding.
+- Rejects malformed JSON and non-JSON Content-Type values before forwarding.
+- Rejects chained redirects after the approved Googleusercontent redirect.
+- Adds regression checks confirming update operations do not overwrite the existing kajian ID or owner email.
+- Embedded JavaScript in the Pages HTML is syntax-checked as part of the local release package.
+
+Latest local release package: **21/21 tests passed**. These are automated source/contract tests; they do not replace live staging verification.

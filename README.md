@@ -1,18 +1,15 @@
 # Share It — KOMSI
 
-Repositori pemulihan dan migrasi Share It. Semua perubahan migrasi dikerjakan pada branch `migration-staging`; branch `main` dan layanan produksi tidak diubah dalam tahap ini.
+Repositori pemulihan dan migrasi Share It. Perubahan migrasi dilakukan pada branch `migration-staging`; layanan dan database produksi tidak diubah pada tahap staging.
 
-## Status migrasi
-
-- API bridge Cloudflare Worker tersedia di `infrastructure/cloudflare-worker/`.
-- Pengujian Worker tersedia di `tests/`.
-- UI staging disajikan dari `site/index.html`.
-- Deployment GitHub Pages hanya dipicu dari branch `main`; branch staging tidak menerbitkan situs produksi.
-- Workflow Pages menolak UI yang masih berisi placeholder atau URL Worker yang belum diatur.
-- Spreadsheet produksi dan ID KAJIAN produksi harus tetap dipertahankan.
+## Status
+- API bridge Cloudflare Worker berada di `infrastructure/cloudflare-worker/`.
+- UI staging berada di `site/index.html`.
+- Workflow GitHub Pages hanya menerbitkan dari `main` dan menolak konfigurasi UI/API yang masih placeholder.
+- Workflow staging menjalankan pemeriksaan sintaks dan pengujian otomatis.
+- Panduan data dan rollback tersedia pada `docs/DATA-CONTRACT.md` dan `docs/RELEASE-RUNBOOK.md`.
 
 ## Pemeriksaan lokal
-
 Gunakan Node.js 18 atau lebih baru:
 
 ```sh
@@ -21,18 +18,15 @@ npm run check
 ```
 
 ## Konfigurasi staging
-
-1. Gunakan Apps Script khusus uji dan spreadsheet uji, bukan endpoint produksi.
-2. Script Property Apps Script: `GOOGLE_CLIENT_ID` berisi OAuth Web Client ID yang digunakan UI.
-3. Deploy Apps Script uji sebagai Web App, lalu simpan URL `/exec` sebagai secret Worker `APPS_SCRIPT_URL`.
-4. Worker variable `ALLOWED_ORIGIN` harus sama persis dengan origin GitHub Pages.
-5. UI harus menunjuk ke URL Worker staging dan OAuth client harus mengizinkan origin GitHub Pages.
-6. Uji login, baca data, tambah, edit milik sendiri, penolakan edit milik orang lain, hapus milik sendiri, dan penolakan hapus milik orang lain.
+1. Gunakan project Apps Script dan spreadsheet khusus TEST.
+2. Atur Script Property `GOOGLE_CLIENT_ID` sesuai OAuth Web Client ID UI.
+3. Deploy Apps Script TEST dan simpan URL `/exec` sebagai Worker secret `APPS_SCRIPT_URL`.
+4. Atur `ALLOWED_ORIGIN` ke origin UI staging secara persis.
+5. Isi `SHAREIT_API_URL` pada UI dengan URL Worker staging.
+6. Uji login, baca, tambah, edit milik sendiri, penolakan edit milik orang lain, hapus milik sendiri, dan penolakan hapus milik orang lain.
 
 ## Perlindungan produksi
+Jangan mengganti spreadsheet produksi, mengubah ID KAJIAN historis, mengganti endpoint live, merge PR, atau mengaktifkan Pages sebelum seluruh pengujian end-to-end staging lulus dan ada persetujuan cutover eksplisit. Simpan backup dan siapkan rollback ke Web App lama.
 
-Jangan mengganti Spreadsheet ID produksi, menghapus/mengubah kolom `ID KAJIAN), mengganti endpoint produksi, merge PR, atau mengaktifkan deployment produksi sebelum seluruh pengujian end-to-end staging lulus dan ada persetujuan cutover eksplisit. Simpan backup sebelum cutover dan siapkan rollback ke Web App lama.
-
-
-## Recent hardening
-The staging Worker now enforces a 64 KiB request-body limit, rejects malformed JSON, limits chained redirects, and adds `nosniff` / `no-store` response headers. Regression tests cover oversized payloads, malformed JSON, and redirect chaining. See `docs/SECURITY-REVIEW.md` and `docs/VALIDATION-MATRIX.md`.
+## Status integrasi source
+Paket lokal v0.3.3 berisi Apps Script, UI penuh, Worker, 32 tes, dan runbook. Source lengkap Apps Script dan UI tersebut belum seluruhnya committed ke branch ini; deployment staging belum dilakukan.

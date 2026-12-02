@@ -83,3 +83,48 @@ test('rejects excessive API arguments', async () => {
     assert.equal(called,false);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('rejects malformed JSON without calling Apps Script', async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; return new Response('{}'); };
+  try {
+    const malformed = new Request('https://shareit-api.test/', {
+      method:'POST', headers:{Origin:origin,'Content-Type':'application/json'}, body:'{bad json'
+    });
+    const res = await worker.fetch(malformed, env);
+    assert.equal(res.status,400);
+    assert.equal(called,false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('rejects oversized requests before upstream call', async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; return new Response('{}'); };
+  try {
+    const oversized = new Request('https://shareit-api.test/', {
+      method:'POST', headers:{Origin:origin,'Content-Type':'application/json'},
+      body:JSON.stringify({method:'getData',args:[],padding:'x'.repeat(70*1024)})
+    });
+    const res = await worker.fetch(oversized, env);
+    assert.equal(res.status,413);
+    assert.equal(called,false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('rejects a second redirect after the approved Googleusercontent hop', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    if (calls === 1) return new Response(null,{status:302,headers:{Location:'https://script.googleusercontent.com/macros/echo?test=1'}});
+    return new Response(null,{status:302,headers:{Location:'https://evil.example/redirect'}});
+  };
+  try {
+    const res = await worker.fetch(req(), env);
+    assert.equal(res.status,502);
+    assert.match((await res.json()).error,/Redirect lanjutan/);
+    assert.equal(calls,2);
+  } finally { globalThis.fetch = originalFetch; }
+});

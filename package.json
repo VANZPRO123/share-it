@@ -6,7 +6,7 @@
   "description": "Local validation tests for Share It migration bridge",
   "scripts": {
     "test": "node --test tests/worker.test.mjs",
-    "check": "node --check apps-script/code.js && node --check cloudflare-worker/worker.js"
+    "check": "node --check infrastructure/cloudflare-worker/worker.js"
   },
   "engines": { "node": ">=18" }
 }

@@ -61,3 +61,25 @@ test('returns 502 when upstream response is not JSON', async () => {
     assert.equal((await res.json()).success,false);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('rejects redirect to an unexpected host', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null,{status:302,headers:{Location:'https://evil.example/collect'}});
+  try {
+    const res = await worker.fetch(req(), env);
+    assert.equal(res.status,502);
+    assert.match((await res.json()).error,/host redirect/i);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('rejects excessive API arguments', async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; return new Response('{}'); };
+  try {
+    const res = await worker.fetch(req('POST',{method:'getData',args:[1,2,3,4,5]}), env);
+    assert.equal(res.status,400);
+    assert.equal(called,false);
+  } finally { globalThis.fetch = originalFetch; }
+});

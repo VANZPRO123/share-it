@@ -10,6 +10,7 @@
   - penolakan edit dan hapus lintas akun;
   - edit dan hapus oleh pemilik;
   - pembungkus respons JSON doPost.
+- Pengujian Worker lolos untuk preflight CORS, penolakan origin yang tidak diizinkan, penolakan metode HTTP selain POST, allowlist operasi API, dan penerusan respons API.
 - Nama sheet pada paket migrasi adalah `Form Responses 1`.
 - Paket migrasi memakai Spreadsheet uji, bukan Spreadsheet produksi.
 

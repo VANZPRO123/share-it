@@ -11,13 +11,17 @@ export default {
     if (!env.APPS_SCRIPT_URL || !env.APPS_SCRIPT_URL.startsWith("https://script.google.com/macros/s/") || !env.APPS_SCRIPT_URL.endsWith("/exec")) return respond({success:false,error:"APPS_SCRIPT_URL belum dikonfigurasi."},500,cors);
     try {
       const body = await request.json();
-      if (!body || !METHODS.has(body.method) || !Array.isArray(body.args)) return respond({success:false,error:"Permintaan API tidak valid."},400,cors);
+      if (!body || !METHODS.has(body.method) || !Array.isArray(body.args) || body.args.length > 4) return respond({success:false,error:"Permintaan API tidak valid."},400,cors);
       const upstream = await fetch(env.APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),redirect:"manual"});
       let result = upstream;
       if ([301,302,303,307,308].includes(upstream.status)) {
         const location = upstream.headers.get("Location");
         if (!location) throw new Error("Redirect Apps Script tidak memiliki Location.");
-        result = await fetch(location,{method:"GET",redirect:"follow"});
+        const redirectUrl = new URL(location);
+        if (redirectUrl.protocol !== "https:" || redirectUrl.hostname !== "script.googleusercontent.com") {
+          throw new Error("Host redirect Apps Script tidak diizinkan.");
+        }
+        result = await fetch(redirectUrl.toString(),{method:"GET",redirect:"follow"});
       }
       const raw = await result.text();
       let parsed;

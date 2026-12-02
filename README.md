@@ -32,3 +32,7 @@ npm run check
 ## Perlindungan produksi
 
 Jangan mengganti Spreadsheet ID produksi, menghapus/mengubah kolom `ID KAJIAN), mengganti endpoint produksi, merge PR, atau mengaktifkan deployment produksi sebelum seluruh pengujian end-to-end staging lulus dan ada persetujuan cutover eksplisit. Simpan backup sebelum cutover dan siapkan rollback ke Web App lama.
+
+
+## Recent hardening
+The staging Worker now enforces a 64 KiB request-body limit, rejects malformed JSON, limits chained redirects, and adds `nosniff` / `no-store` response headers. Regression tests cover oversized payloads, malformed JSON, and redirect chaining. See `docs/SECURITY-REVIEW.md` and `docs/VALIDATION-MATRIX.md`.

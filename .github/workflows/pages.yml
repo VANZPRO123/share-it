@@ -23,15 +23,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Block placeholder or unconfigured API
+      - name: Block incomplete migration
+        shell: bash
         run: |
+          set -euo pipefail
           test -s ./site/index.html
-          if grep -q 'Migrasi sedang disiapkan' ./site/index.html; then
-            echo 'Halaman masih placeholder; deployment dibatalkan.'
-            exit 1
-          fi
-          if grep -q 'GANTI-DENGAN-NAMA-WORKER' ./site/index.html; then
-            echo 'URL Worker belum dikonfigurasi; deployment dibatalkan.'
+          if grep -Eqi 'Migrasi sedang disiapkan|GANTI-DENGAN-NAMA-WORKER|SHAREIT_API_URL_PLACEHOLDER' ./site/index.html; then
+            echo 'Deployment dibatalkan: UI atau URL API masih placeholder.'
             exit 1
           fi
       - name: Configure Pages

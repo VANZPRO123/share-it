@@ -1,0 +1,7 @@
+name = "share-it-api"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+
+[vars]
+ALLOWED_ORIGIN = "https://vanzpro123.github.io"
+# Configure APPS_SCRIPT_URL as a Cloudflare Worker secret.

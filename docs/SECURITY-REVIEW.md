@@ -1,36 +1,50 @@
-# Security review — staging bridge
+# Security review — Share It staging migration
 
-## Worker protections
-- Exact Origin allowlist; requests from other origins are rejected.
-- Only POST and CORS preflight are accepted.
-- API methods are allowlisted; argument count is capped.
-- Request bodies are limited to 64 KiB and malformed JSON is rejected before contacting Apps Script.
-- Apps Script deployment URL must use the expected HTTPS Google Apps Script host/path.
-- The first Apps Script redirect is accepted only for HTTPS `script.googleusercontent.com`; chained redirects are rejected.
-- JSON responses are marked `no-store` and `nosniff`.
+## Status pemeriksaan
 
-## Apps Script protections observed in the recovered staging source
-- Uses the dedicated test spreadsheet, not the production spreadsheet.
-- Google ID tokens are verified server-side against the configured OAuth client.
-- Write methods verify identity and compare the authenticated email with the row owner.
-- Public read responses omit email and timestamp.
-- Update logic only writes the approved kajian fields; it does not update the `ID KAJIAN`, owner email, or timestamp.
+Review ini membedakan source yang benar-benar tersedia dari target arsitektur migrasi. Source asli dari ZIP staging telah diperiksa secara statis pada 4 Desember 2026.
 
-## Remaining verification
-- The full Apps Script source and full UI must be committed into the repository before review can be performed against the repository tree.
-- Set Script Property `GOOGLE_CLIENT_ID` in the staging Apps Script project.
-- Verify OAuth origin and login using the deployed staging domain.
-- Run end-to-end tests with at least two Google accounts to prove cross-owner edit/delete is rejected.
-- Confirm the Cloudflare Worker secret points only to the test Apps Script deployment.
+## Proteksi Worker yang terlihat pada repository
 
-## Not performed
-No production spreadsheet, production Apps Script deployment, Cloudflare account, or live Pages configuration was changed by this review.
+- Exact Origin allowlist.
+- Hanya POST dan CORS preflight yang diterima.
+- API method allowlist.
+- Maksimum 4 argumen.
+- Batas request body 64 KiB.
+- JSON malformed dan Content-Type yang tidak sesuai ditolak.
+- URL upstream harus memakai HTTPS Google Apps Script `/macros/s/.../exec`.
+- Redirect pertama hanya diterima ke `script.googleusercontent.com`; redirect berantai ditolak.
+- Respons diberi `Cache-Control: no-store` dan `X-Content-Type-Options: nosniff`.
 
-## Additional Worker hardening
-- Rejects request bodies above 64 KiB before forwarding.
-- Rejects malformed JSON and non-JSON Content-Type values before forwarding.
-- Rejects chained redirects after the approved Googleusercontent redirect.
-- Adds regression checks confirming update operations do not overwrite the existing kajian ID or owner email.
-- Embedded JavaScript in the Pages HTML is syntax-checked as part of the local release package.
+Proteksi transport ini tidak membuktikan bahwa backend upstream aman atau bahwa pengguna telah terautentikasi.
 
-Latest local release package: **21/21 tests passed**. These are automated source/contract tests; they do not replace live staging verification.
+## Temuan source Apps Script dari ZIP staging
+
+- Spreadsheet diarahkan ke spreadsheet uji, bukan spreadsheet produksi.
+- Backend hanya memiliki `doGet`, `getData`, `getKajianById`, `getDashboard`, dan helper normalisasi.
+- Tidak ditemukan `doPost`, verifikasi OAuth token, fungsi create/update/delete, atau pemeriksaan pemilik record.
+- `getData()` mengembalikan `Email Address` dan `Timestamp` bersama data dashboard.
+- Frontend memakai `google.script.run`; belum kompatibel langsung dengan halaman statis GitHub Pages + Worker.
+- Manifest menetapkan `USER_DEPLOYING` dan `ANYONE_ANONYMOUS`.
+
+## Risiko yang harus ditutup sebelum deployment
+
+1. **Paparan data pribadi:** akses anonim + payload berisi email dapat membuka alamat email ke publik.
+2. **Tidak ada autentikasi terverifikasi:** tidak ada bukti backend memvalidasi token atau mengikat permintaan ke identitas pengguna.
+3. **Tidak ada otorisasi kepemilikan:** belum ada fungsi tulis maupun pembatasan edit/hapus berdasarkan pemilik.
+4. **Kontrak API tidak cocok:** Worker mengizinkan metode yang belum ada di Apps Script dan Apps Script belum menyediakan handler `doPost`.
+5. **Frontend tidak cocok dengan hosting statis:** pemanggilan `google.script.run` tidak tersedia di GitHub Pages.
+
+## Gerbang keamanan wajib
+
+- Tetapkan desain autentikasi yang diverifikasi server-side; jangan percaya email/owner yang dikirim browser.
+- Terapkan otorisasi setiap operasi pada backend.
+- Keluarkan email dan data pribadi lain dari respons publik.
+- Sinkronkan allowlist Worker dengan metode backend yang benar-benar ada.
+- Tambahkan tes negatif untuk token hilang/tidak valid dan akses lintas pemilik.
+- Gunakan hanya spreadsheet serta Apps Script staging selama pengujian.
+- Catat bukti pengujian dan lakukan review ulang sebelum menerima staging.
+
+## Tidak dilakukan
+
+Tidak ada perubahan pada spreadsheet produksi, Apps Script produksi, Cloudflare produksi, atau konfigurasi GitHub Pages produksi. Tidak ada klaim bahwa autentikasi atau pembatasan kepemilikan sudah lulus.

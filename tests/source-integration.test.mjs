@@ -31,13 +31,13 @@ test('complete Share It source is integrated before staging can be accepted', ()
     !/google\\.script\\.run/.test(ui),
     'Static Pages UI still calls google.script.run; migrate it to the Worker adapter.'
   );
-  assert.match(ui, /https:\\/\\//, 'Browser UI must use a configured HTTPS API endpoint.');
+  assert.ok(ui.includes('https://'), 'Browser UI must use a configured HTTPS API endpoint.');
 
   const backend = readFileSync('apps-script/code.js', 'utf8');
   for (const method of ['doPost', 'getCurrentUser', 'createKajian', 'updateKajian', 'deleteKajian']) {
     assert.match(
       backend,
-      new RegExp('function\\s+' + method + '\\\\s*\\\\('),
+      new RegExp('function\\s+' + method + '\\s*\\('),
       `Apps Script backend is missing required API function: ${method}`
     );
   }
